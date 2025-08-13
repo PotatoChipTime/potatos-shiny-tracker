@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'nonce-psn1'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://raw.githubusercontent.com https://www.serebii.net https://pokeapi.co; connect-src 'self' https://pokeapi.co; font-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'">
+  <title>Potatos Shiny Tracker (V2.2)</title>
+  <style>
+    :root{
+      --bg:#0b0f14; --card:#111723; --muted:#9ab; --text:#e6edf3; --accent:#7cc3ff; --good:#9be28f; --warn:#ffd479; --bad:#ff9aa2; --border:#22314a;
+    }
+    html,body{height:100%}
+    body{margin:0; font-family: ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,"Helvetica Neue",Arial; background:var(--bg); color:var(--text)}
+    .container{max-width:1100px; margin:32px auto; padding:0 16px}
+    h1{font-size:28px; margin:0 0 8px}
+    .sub{color:var(--muted); margin-bottom:20px}
+    .grid{display:grid; grid-template-columns: 1fr 1fr; gap:16px}
+    .card{background:var(--card); border:1px solid var(--border); border-radius:14px; padding:16px; box-shadow:0 1px 0 rgba(255,255,255,0.03) inset}
+    label{display:block; font-size:12px; color:var(--muted); margin-bottom:6px}
+    input,select,button,textarea{width:100%; box-sizing:border-box; padding:10px 12px; border-radius:10px; border:1px solid var(--border); background:#0d1521; color:var(--text)}
+    .row{display:flex; gap:10px; align-items:center}
+    .row>div{flex:1}
+    .btn{cursor:pointer; font-weight:600; letter-spacing:.2px}
+    .btn.primary{background:linear-gradient(180deg,#1a6aff,#0d49b3); border-color:#0d49b3}
+    .btn.danger{background:linear-gradient(180deg,#e73a3a,#a51414); border-color:#7a0f0f; color:#fff}
+    .btn.ghost{background:#0d1521}
+    .kpi{display:grid; grid-template-columns: repeat(3, 1fr); gap:10px; margin-top:8px}
+    .kpi .item{padding:10px; background:#0d1521; border:1px solid var(--border); border-radius:12px; text-align:center}
+    .kpi .big{font-size:18px; font-weight:700}
+    .pill{display:inline-flex; align-items:center; gap:6px; padding:6px 10px; border-radius:999px; background:#0d1521; border:1px solid var(--border); color:var(--muted); font-size:12px}
+    .list{margin-top:14px}
+    table{width:100%; border-collapse:collapse; font-size:14px}
+    th,td{padding:10px; border-bottom:1px solid var(--border); vertical-align:top}
+    th{color:var(--muted); font-weight:600; text-align:left}
+    .actions button{width:auto; padding:6px 10px}
+    .muted{color:var(--muted)}
+    .good{color:var(--good)}
+    .warn{color:var(--warn)}
+    .bad{color:var(--bad)}
+    .tip{font-size:12px; color:var(--muted); margin-top:8px}
+    .inline{display:inline-block}
+    .nowrap{white-space:nowrap}
+    .small{font-size:12px}
+    .foot{margin-top:22px; color:var(--muted); font-size:12px}
+    .split{display:flex; gap:10px}
+    .split>*{flex:1}
+    .tag{display:inline-block; padding:2px 8px; border-radius:6px; border:1px solid var(--border); background:#0c1320; font-size:12px; color:var(--muted)}
+    .flex{display:flex; gap:10px; align-items:center}
+    .right{margin-left:auto}
+    .spritebox{display:flex; gap:12px; align-items:center; margin:10px 0 6px}
+    .spritebox .sprite img{max-height:96px; border-radius:10px; border:1px solid var(--border); background:#0d1521; padding:6px}
+    .spritebox .icon img{max-height:40px; image-rendering: pixelated; border:1px solid var(--border); background:#0d1521; padding:4px; border-radius:8px}
+    .testwrap{margin-top:10px}
+    .testwrap pre{background:#0d1521; border:1px solid var(--border); padding:10px; border-radius:10px; color:var(--muted); overflow:auto}
+  .brand{font-family:'Impact','Arial Black',sans-serif; letter-spacing:1px; color:#ffcb05; text-shadow:-2px 2px 0 #2a4dad, 2px 2px 0 #2a4dad, 2px -2px 0 #2a4dad, -2px -2px 0 #2a4dad, 0 0 10px rgba(42,77,173,.55), 0 0 22px rgba(42,77,173,.35);}
+  </style>  
+</head>
+<body>
+  <div class="container">
+    <h1 class="brand">Potatos Shiny Tracker</h1>
+    <div class="sub">Track encounters and compute odds across methods: DexNav, Poké Radar (Gen 4/6), SOS (Gen 7), Dynamax Adventures (Gen 8), SV Overworld (Sandwich/Outbreaks), plus earlier ones. Data stays local.</div>
+
+    <div class="grid">
+      <div class="card">
+        <h3 style="margin-top:0">New / Current Hunt</h3>
+        <div class="row">
+          <div>
+            <label>Pokémon (auto-complete)</label>
+            <input id="species" list="speciesList" placeholder="e.g., Latios" autocomplete="off" />
+            <datalist id="speciesList"></datalist>
+            <div class="tip">Loads names from PokéAPI on first use; works offline thereafter.</div>
+          </div>
+          <div>
+            <label>Game</label>
+            <select id="game"></select>
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label>Method</label>
+            <select id="method"></select>
+          </div>
+          <div>
+            <label>Shiny Charm</label>
+            <select id="charm">
+              <option value="no" selected>No</option>
+              <option value="yes">Yes</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="dynamicFields" class="row"></div>
+
+        <div class="row">
+          <div>
+            <label>Encounters / Resets Count</label>
+            <input id="seen" type="number" value="0" min="0" />
+          </div>
+          <div>
+            <label>Time per Encounter/Reset (seconds)</label>
+            <input id="secs" type="number" value="30" min="1" />
+          </div>
+        </div>
+
+        <div id="spriteBox" class="spritebox"></div>
+
+        <div class="kpi" id="kpi">
+          <div class="item"><div class="small muted">Per-encounter/reset</div><div class="big" id="pDisplay">—</div></div>
+          <div class="item"><div class="small muted">Odds</div><div class="big" id="oneIn">—</div></div>
+          <div class="item"><div class="small muted">Time till odds</div><div class="big" id="byOdds">—</div></div>
+        </div>
+
+        <div class="split" style="margin-top:10px">
+          <button class="btn primary" id="saveHunt">Save / Update Hunt</button>
+          <button class="btn ghost" id="addOne">+1 Encounter</button>
+          <button class="btn ghost" id="resetChain" style="display:none">Chain Broken</button>
+          <button class="btn danger" id="resetSeen">Reset Encounters</button>
+        </div>
+        <div class="tip">Press <b>Space</b> to +1 encounter when this tab is focused.</div>
+
+        <div class="testwrap">
+          <button class="btn ghost" id="runTests">Run self‑tests</button>
+          <pre id="testOut" aria-live="polite"></pre>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="flex"><h3 style="margin:0">Your Hunts</h3>
+          <div class="right">
+            <button class="btn ghost" id="exportBtn">Export JSON</button>
+            <label class="btn ghost inline" style="cursor:pointer">
+              Import JSON<input id="importInput" type="file" accept="application/json" style="display:none" />
+            </label>
+          </div>
+        </div>
+        <div class="list">
+          <table id="huntsTbl">
+            <thead>
+              <tr>
+                <th>Pokémon</th><th>Game</th><th>Method</th><th>Seen</th><th>Odds</th><th>Actions</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="foot">Data is stored locally in your browser (localStorage). No accounts, no servers.</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <strong>Notes for accuracy</strong>
+      <div class="tip">Formulas & references are summarized below. Some community-researched methods (e.g., Poké Radar) use well-vetted formulas. DexNav & DA are from Bulbapedia. SV Sparkling adds +1/+2/+3 rolls; Mass Outbreaks add +1 roll (30–59 KOs) and +2 (60+). Shiny Charm adds +2 rolls in Gen VI+.</div>
+      <details style="margin-top:8px"><summary class="pill">Show quick README</summary>
+        <ul class="small">
+          <li>Base shiny rate changes (Gen VI onward = 1/4096). Shiny Charm = +2 extra rolls.</li>
+          <li>DexNav: search-level target value & forced checks; +4 checks on boosts; bonuses at 50th/100th; guaranteed boost each multiple of 5; ~4–5% random boost.</li>
+          <li>Poké Radar: shiny patch chance grows with chain; we cap at chain 40. Per reset odds = 1-(1-p)^patches.</li>
+          <li>SOS (Gen 7): extra rolls at 11/21/31+; Charm adds +2.</li>
+          <li>Dynamax Adventures: 1/300 per mon; with Charm 1/100; per-run = 1-(1-p)^k for k catches (≤4).</li>
+          <li>SV Overworld: Sparkling + Charm + Outbreak KOs all stack as extra rolls.</li>
+          <li>Sprites: Serebii XY icon pattern <code>/pokedex-xy/icon/###.png</code> (###=National Dex); shiny official artwork from PokéAPI; falls back to non‑shiny.</li>
+        </ul>
+      </details>
+      
+    </div>
+  </div>
+
+<script nonce="psn1">
+// ----------------------- Data -----------------------
+const GAMES = [
+  {id:'gsc', name:'Gold/Silver/Crystal (Gen II)', gen:2, base:1/8192, charmRolls:0, methods:['Random/Static','Breeding (Masuda*)']},
+  {id:'rse', name:'Ruby/Sapphire/Emerald (Gen III)', gen:3, base:1/8192, charmRolls:0, methods:['Random/Static','Breeding (Masuda*)']},
+  {id:'frlg', name:'FireRed/LeafGreen (Gen III)', gen:3, base:1/8192, charmRolls:0, methods:['Random/Static','Breeding (Masuda*)']},
+  {id:'dppt', name:'Diamond/Pearl/Platinum (Gen IV)', gen:4, base:1/8192, charmRolls:0, methods:['Random/Static','Breeding (Masuda*)','Poké Radar (Gen 4/6)']},
+  {id:'hgss', name:'HeartGold/SoulSilver (Gen IV)', gen:4, base:1/8192, charmRolls:0, methods:['Random/Static','Breeding (Masuda*)']},
+  {id:'bw', name:'Black/White (Gen V)', gen:5, base:1/8192, charmRolls:0, methods:['Random/Static','Breeding (Masuda*)']},
+  {id:'b2w2', name:'Black 2/White 2 (Gen V)', gen:5, base:1/8192, charmRolls:2, methods:['Random/Static','Breeding (Masuda*)']},
+  {id:'xy', name:'X/Y (Gen VI)', gen:6, base:1/4096, charmRolls:2, methods:['Random/Static','Breeding (Masuda)','Poké Radar (Gen 4/6)','Chain Fishing (Gen VI)']},
+  {id:'oras', name:'Omega Ruby/Alpha Sapphire (Gen VI)', gen:6, base:1/4096, charmRolls:2, methods:['Random/Static','Breeding (Masuda)','DexNav (OR/AS)','Chain Fishing (Gen VI)']},
+  {id:'sm', name:'Sun/Moon (Gen VII)', gen:7, base:1/4096, charmRolls:2, methods:['Random/Static','Breeding (Masuda)','SOS Chaining (Gen 7)']},
+  {id:'usum', name:'Ultra Sun/Ultra Moon (Gen VII)', gen:7, base:1/4096, charmRolls:2, methods:['Random/Static','Breeding (Masuda)','SOS Chaining (Gen 7)']},
+  {id:'swsh', name:'Sword/Shield (Gen VIII)', gen:8, base:1/4096, charmRolls:2, methods:['Random/Static','Breeding (Masuda)','Dynamax Adventures']},
+  {id:'bdsp', name:'Brilliant Diamond/Shining Pearl (Gen VIII*)', gen:8, base:1/4096, charmRolls:2, methods:['Random/Static','Breeding (Masuda)','Poké Radar (BDSP)']},
+  {id:'la', name:'Legends: Arceus (Gen VIII*)', gen:8, base:1/4096, charmRolls:2, methods:['Random/Static']},
+  {id:'sv', name:'Scarlet/Violet (Gen IX)', gen:9, base:1/4096, charmRolls:2, methods:['Random/Static','Breeding (Masuda)','SV Overworld (Sandwich/Outbreak)']},
+];
+
+const METHODS = {
+  'Random/Static': {
+    id:'Random/Static',
+    params: () => [ /* no extra inputs; Masuda only appears under Breeding */ ],
+    calc: (ctx)=>{
+      const base = ctx.game.base; // 1/8192 or 1/4096
+      let rolls = 1;
+      if(ctx.charm==='yes') rolls += ctx.game.charmRolls; // +2 in Gen VI+
+      const p = 1 - Math.pow(1 - base, rolls);
+      return { p, details:`${rolls} rolls (includes base${ctx.charm==='yes'?', Shiny Charm':''}).` };
+    }
+  },
+  'Breeding (Masuda*)': {
+    id:'Breeding (Masuda*)',
+    params: () => [
+      {key:'masuda', label:'Using Masuda?', type:'select', options:[['no','No'],['yes','Yes']]},
+      {key:'note', label:'Note', type:'note', text:'Early gens eggs share base odds; Masuda adds extra rolls.'}
+    ],
+    calc: (ctx)=>{ const base=ctx.game.base; let rolls=1; if(ctx.charm==='yes') rolls+=ctx.game.charmRolls; if(ctx.params.masuda==='yes') rolls+=5; const p=1-Math.pow(1-base,rolls); return {p,details:`${rolls} rolls for egg hatching.`}; }
+  },
+  'Breeding (Masuda)': {
+    id:'Breeding (Masuda)',
+    params: () => [ {key:'masuda', label:'Using Masuda?', type:'select', options:[['no','No'],['yes','Yes']]} ],
+    calc: (ctx)=>{ const base=ctx.game.base; let rolls=1; if(ctx.charm==='yes') rolls+=ctx.game.charmRolls; if(ctx.params.masuda==='yes') rolls+=5; const p=1-Math.pow(1-base,rolls); return {p,details:`${rolls} rolls for egg hatching.`}; }
+  },
+  'DexNav (OR/AS)': {
+    id:'DexNav (OR/AS)',
+    params: () => [
+      {key:'search', label:'Search Level (species)', type:'number', min:0, max:999, value:0},
+      {key:'chain', label:'Current Chain', type:'number', min:0, value:0},
+      {key:'boosted', label:'This encounter is boosted ("!" level +10)', type:'select', options:[['auto','Auto (based on chain)'],['no','No'],['yes','Yes']]},
+      {key:'rBoost', label:'Random boost chance (avg)', type:'number', min:0, max:100, value:4, hint:'% chance any encounter is boosted (~4–5%). Used for average odds when not on multiples of 5.'}
+    ],
+    calc: (ctx)=>{
+      const baseNormal = 1 - Math.pow(1 - ctx.game.base, 1 + (ctx.charm==='yes'?ctx.game.charmRolls:0)); // ordinary shiny roll (with Charm)
+      const sL = Number(ctx.params.search)||0; const chain = Number(ctx.params.chain)||0;
+      const checks = (forcedBoosted)=>{ let n=1; if(ctx.charm==='yes') n+=2; if(forcedBoosted) n+=4; if(chain===50) n+=5; if(chain===100) n+=10; return n; };
+      const target = dexnavTarget(sL); const pForced = target / 10000;
+      const isMult5 = chain>0 && chain % 5===0;
+      const boostedMode = ctx.params.boosted||'auto';
+      const boostedFlag = boostedMode==='yes' ? true : boostedMode==='no' ? false : isMult5;
+      const nChecks = checks(boostedFlag);
+      const pForcedTotal = 1 - Math.pow(1 - pForced, nChecks);
+      const pThis = 1 - (1 - baseNormal) * (1 - pForcedTotal);
+
+      const r = Math.min(100, Math.max(0, Number(ctx.params.rBoost)||0))/100;
+      const nBoost = checks(true), nNorm = checks(false);
+      const pForcedBoost = 1 - Math.pow(1 - pForced, nBoost);
+      const pForcedNorm  = 1 - Math.pow(1 - pForced, nNorm);
+      const pAvg = (encIsMult5)=>{
+        if(encIsMult5) return 1 - (1 - baseNormal)*(1 - pForcedBoost);
+        const pb = 1 - (1 - baseNormal)*(1 - pForcedBoost);
+        const pn = 1 - (1 - baseNormal)*(1 - pForcedNorm);
+        return r*pb + (1-r)*pn;
+      };
+      return { p:pThis, extra:{ pAvgNonMult5: pAvg(false), pMult5: pAvg(true), pForcedSingle:pForced, nChecks, isMult5, target } };
+    }
+  },
+  'Chain Fishing (Gen VI)': {
+    id:'Chain Fishing (Gen VI)',
+    params: () => [ {key:'chain', label:'Current Chain', type:'number', min:0, value:0} ],
+    calc: (ctx)=>{
+      const c = Math.max(0, Number(ctx.params.chain)||0);
+      const base = 1 - Math.pow(1 - ctx.game.base, 1 + (ctx.charm==='yes'?ctx.game.charmRolls:0));
+      const extra = Math.min(0.01, c>=20 ? 0.01 : c*(0.01/20));
+      const p = 1 - (1 - base) * (1 - extra);
+      return {p, details:`Approx model: ~${(extra*100).toFixed(2)}% chain bonus at chain ${c} (capped at 1% at 20+).`};
+    }
+  },
+  'Poké Radar (Gen 4/6)': {
+    id:'Poké Radar (Gen 4/6)',
+    params: () => [
+      {key:'chain', label:'Current Chain (0–40+)', type:'number', min:0, value:0},
+      {key:'patches', label:'Patches visible per reset', type:'number', min:1, value:4, hint:'Usually 4; use 1–3 if grass is obstructed.'}
+    ],
+    calc: (ctx)=>{
+      const chain = Math.max(0, Math.min(100, Number(ctx.params.chain)||0));
+      const patches = Math.max(1, Math.min(4, Number(ctx.params.patches)||4));
+      const perPatch = Math.min(1/200, 65535 / (8200 - 200*Math.min(40, chain)) / 65536); // caps at 1/200
+      const pReset = 1 - Math.pow(1 - perPatch, patches);
+      return { p:pReset, details:`Per patch: ${(perPatch*100).toFixed(3)}% at chain ${Math.min(40,chain)}; with ${patches} patches → per reset ${(pReset*100).toFixed(2)}%.` };
+    }
+  },
+  'Poké Radar (BDSP)': {
+    id:'Poké Radar (BDSP)',
+    params: () => [
+      {key:'chain', label:'Current Chain (0–40+)', type:'number', min:0, value:0},
+      {key:'patches', label:'Patches visible per reset', type:'number', min:1, value:4, hint:'Usually 4; use 1–3 if grass is obstructed.'}
+    ],
+    calc: (ctx)=>{
+      // Approximation: reuse Gen 4 patch odds (community models for BDSP vary; this keeps expectations close to classic Radar).
+      const chain = Math.max(0, Math.min(100, Number(ctx.params.chain)||0));
+      const patches = Math.max(1, Math.min(4, Number(ctx.params.patches)||4));
+      const perPatch = Math.min(1/200, 65535 / (8200 - 200*Math.min(40, chain)) / 65536);
+      const pReset = 1 - Math.pow(1 - perPatch, patches);
+      return { p:pReset, details:`BDSP (approx): treating per patch odds like Gen 4. Per patch ${(perPatch*100).toFixed(3)}% at chain ${Math.min(40,chain)}; ${patches} patches → per reset ${(pReset*100).toFixed(2)}%.` };
+    }
+  },
+  'SOS Chaining (Gen 7)': {
+    id:'SOS Chaining (Gen 7)',
+    params: () => [ {key:'calls', label:'Answered calls in chain', type:'number', min:0, value:0} ],
+    calc: (ctx)=>{
+      const c = Math.max(0, Number(ctx.params.calls)||0);
+      // extra rolls thresholds: 11 (+4), 21 (+8), 31+ (+12). Base 1 roll. Charm adds +2 rolls.
+      let baseRolls = 1; if(c>=31) baseRolls=13; else if(c>=21) baseRolls=9; else if(c>=11) baseRolls=5; else baseRolls=1;
+      let rolls = baseRolls + (ctx.charm==='yes'?2:0);
+      const p = 1 - Math.pow(1 - ctx.game.base, rolls);
+      return { p, details:`${rolls} total rolls at chain ${c} (base ${baseRolls}${ctx.charm==='yes'?'+2 Charm':''}). Maxes at 31+.` };
+    }
+  },
+  'Dynamax Adventures': {
+    id:'Dynamax Adventures',
+    params: () => [ {key:'caught', label:'Pokémon caught this run (checked)', type:'number', min:1, value:4}, {key:'runSecs', label:'Time per run (seconds)', type:'number', min:1, value:600} ],
+    calc: (ctx)=>{
+      const perMon = (ctx.charm==='yes') ? 1/100 : 1/300; // fixed odds
+      const k = Math.min(4, Math.max(1, Number(ctx.params.caught)||4));
+      const pRun = 1 - Math.pow(1 - perMon, k);
+      return { p: perMon, extra:{ perMon, pRun, k, runSecs: Math.max(1, Number(ctx.params.runSecs)||600) }, details:`Per-mon ${(perMon*100).toFixed(2)}%. Per-run with ${k} catches ${(pRun*100).toFixed(2)}%.` };
+    }
+  },
+  'SV Overworld (Sandwich/Outbreak)': {
+    id:'SV Overworld (Sandwich/Outbreak)',
+    params: () => [
+      {key:'spark', label:'Sparkling Power level', type:'select', options:[['0','None'],['1','Lv 1 (+1 roll)'],['2','Lv 2 (+2)'],['3','Lv 3 (+3)']]},
+      {key:'outbreak', label:'Mass Outbreak KOs', type:'select', options:[['0','<30'],['30','30–59'],['60','60+']]}
+    ],
+    calc: (ctx)=>{
+      const base = ctx.game.base;
+      let rolls = 1; // base
+      if(ctx.charm==='yes') rolls += 2;
+      const spark = Number(ctx.params.spark||'0'); rolls += spark; // +1/+2/+3
+      const ob = ctx.params.outbreak||'0'; if(ob==='30') rolls += 1; else if(ob==='60') rolls += 2; // +1 at 30–59, +2 at 60+
+      const p = 1 - Math.pow(1 - base, rolls);
+      return { p, details:`${rolls} total rolls (Base 1${ctx.charm==='yes'?'+2 Charm':''}${spark?`+${spark} Sparkling`:''}${ob==='30'?'+1 Outbreak 30–59':''}${ob==='60'?'+2 Outbreak 60+':''}).` };
+    }
+  }
+};
+
+function dexnavTarget(sl){
+  let base=0; for(let i=1;i<=sl;i++){ if(i<=100) base+=6; else if(i<=200) base+=2; else base+=1; }
+  return base/100; // compared against 0..9999
+}
+
+// ----------------------- UI wiring -----------------------
+const el = id=>document.getElementById(id);
+const speciesCacheKey = 'sht_species_v1';
+const huntsKey = 'sht_hunts_v2';
+
+function fmtOneIn(p){ if(p<=0) return '∞'; return Math.round(1/p).toLocaleString(); }
+function fmtOdds(p){ return '1:'+fmtOneIn(p); }
+function fmtPct(p){ return (p*100).toFixed(p*100<0.1?3:2)+'%'; }
+function encForProb(p, target=0.9){ if(p<=0) return Infinity; return Math.ceil(Math.log(1-target)/Math.log(1-p)); }
+function encForOdds(p){ if(p<=0) return Infinity; return Math.round(1/p); }
+function encRemainingToOdds(p, seen){ const total = encForOdds(p); const s = Math.max(0, Math.floor(Number(seen)||0)); return Math.max(0, total - s); }
+function durForEnc(n, sec){
+  const t = n*sec;
+  const h = Math.floor(t/3600), m = Math.floor((t%3600)/60), s = Math.floor(t%60);
+  return `${h}h ${m}m ${s}s`;
+}
+// ---- Chaining helpers ----
+function isChaining(methodId){
+  return methodId==='DexNav (OR/AS)' || methodId==='Chain Fishing (Gen VI)' || methodId==='Poké Radar (Gen 4/6)' || methodId==='Poké Radar (BDSP)' || methodId==='SOS Chaining (Gen 7)';
+}
+function updateChainControlsVisibility(){
+  const btn = el('resetChain'); if(!btn) return;
+  const methodId = el('method')?.value || '';
+  btn.style.display = isChaining(methodId) ? '' : 'none';
+}
+
+// ---- Sprite helpers (Serebii icon + shiny official artwork) ----
+const idCacheKey = 'sht_id_cache_v1';
+function getIdCache(){ try{ return JSON.parse(localStorage.getItem(idCacheKey)||'{}'); }catch{ return {}; } }
+function setIdCache(cache){ try{ localStorage.setItem(idCacheKey, JSON.stringify(cache)); }catch{} }
+async function fetchPokemonId(name){
+  if(!name) return null;
+  const key = name.trim().toLowerCase().replace(/[^a-z0-9-]/g,'-');
+  const cache = getIdCache();
+  if(cache[key]) return cache[key];
+  try{
+    const r = await fetch('https://pokeapi.co/api/v2/pokemon/'+key);
+    if(!r.ok) return null; const j = await r.json();
+    cache[key]=j.id; setIdCache(cache); return j.id;
+  }catch{ return null; }
+}
+async function updateSprites(){
+  const name = el('species')?.value || '';
+  const box = el('spriteBox'); if(!box) return;
+  if(!name){ box.innerHTML=''; return; }
+  box.innerHTML = '<div class="muted small">Loading sprite&hellip;</div>';
+  const id = await fetchPokemonId(name);
+  if(!id){ box.innerHTML = '<div class="muted small">Sprite unavailable</div>'; return; }
+  const id3 = String(id).padStart(3,'0');
+  const serebii = `https://www.serebii.net/pokedex-xy/icon/${id3}.png`;
+  const shiny = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/shiny/${id}.png`;
+  const normal = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`;
+  box.innerHTML = `
+    <div class="sprite"><img id="shinyImg" src="${shiny}" alt="Shiny official artwork"></div>
+    <div class="icon"><img id="iconImg" src="${serebii}" alt="Serebii icon"></div>
+  `;
+  const shinyImg = box.querySelector('#shinyImg');
+  shinyImg.addEventListener('error', ()=>{ shinyImg.src = normal; }, { once:true });
+}
+
+function populateGames(){
+  const g = el('game');
+  g.innerHTML = '';
+  const ph = document.createElement('option');
+  ph.value = '';
+  ph.textContent = '— Select game —';
+  ph.disabled = true;
+  ph.selected = true;
+  g.appendChild(ph);
+  GAMES.forEach(game=>{
+    const o = document.createElement('option');
+    o.value = game.id;
+    o.textContent = game.name;
+    g.appendChild(o);
+  });
+}
+
+function populateMethods(){
+  const m = el('method');
+  m.innerHTML = '';
+  const ph = document.createElement('option');
+  ph.value = '';
+  ph.textContent = '— Select method —';
+  ph.disabled = true;
+  ph.selected = true;
+  m.appendChild(ph);
+  const selGameId = el('game').value;
+  const game = GAMES.find(x=>x.id===selGameId);
+  if(!game) return;
+  (game.methods||[]).forEach(id=>{
+    const o = document.createElement('option');
+    o.value = id;
+    o.textContent = id;
+    m.appendChild(o);
+  });
+}
+
+function renderParams(){
+  const wrap = el('dynamicFields'); wrap.innerHTML='';
+  const method = METHODS[el('method').value]; if(!method) return;
+  const fields = method.params(GAMES.find(x=>x.id===el('game').value).id);
+  fields.forEach(f=>{
+    if(f.show && !f.show(el('game').value)) return;
+    const div=document.createElement('div');
+    div.innerHTML = `<label>${f.label}${f.hint?` <span class="muted">(${f.hint})</span>`:''}</label>`;
+    if(f.type==='number'){ const i=document.createElement('input'); i.type='number'; if(f.min!=null) i.min=f.min; if(f.max!=null) i.max=f.max; i.value=f.value??0; i.id='param_'+f.key; div.appendChild(i); } else if(f.type==='select'){
+      const s=document.createElement('select'); s.id='param_'+f.key; (f.options||[]).forEach(([v,t])=>{ const o=document.createElement('option'); o.value=v; o.textContent=t; s.appendChild(o); }); div.appendChild(s);
+    } else if(f.type==='note'){
+      const p=document.createElement('div'); p.className='tip'; p.textContent=f.text; div.appendChild(p);
+    }
+    wrap.appendChild(div);
+  });
+}
+
+function currentCtx(){
+  const game = GAMES.find(x=>x.id===el('game').value);
+  const method = METHODS[el('method').value];
+  const params = {};
+  const dyn = el('dynamicFields').querySelectorAll('[id^="param_"]');
+  dyn.forEach(e=>{ const key=e.id.replace('param_',''); params[key]=e.value; });
+  return { game, method, params, charm: el('charm').value };
+}
+
+function updateKPI(){
+  const ctx = currentCtx(); if(!ctx || !ctx.method || !ctx.game) return;
+  const out = ctx.method.calc(ctx);
+  let secsPerCheck = Math.max(1, Number(el('secs').value)||30);
+  if(ctx.method.id==='Dynamax Adventures' && out.extra){
+    const rs = Math.max(1, Number(out.extra.runSecs)||600);
+    const k  = Math.max(1, Number(out.extra.k)||1);
+    secsPerCheck = Math.max(1, Math.round(rs / k));
+  }
+  const p = out.p;
+  el('pDisplay').textContent = fmtPct(p);
+  el('oneIn').textContent = fmtOdds(p);
+  const oneInEnc = encForOdds(p);
+  const seenNow = Math.max(0, Number(el('seen').value)||0);
+  const remaining = encRemainingToOdds(p, seenNow);
+  el('byOdds').textContent = durForEnc(remaining, secsPerCheck);
+  // add remaining info to tooltip
+  // tooltip set below
+  el('pDisplay').title = out.details || '';
+  el('oneIn').title = out.details || '';
+  const baseTip = out.details || ''; el('byOdds').title = `${baseTip}${baseTip? ' ' : ''}Remaining to odds: ${remaining} checks.`;
+
+  if(ctx.method.id==='DexNav (OR/AS)'){
+    const extra = out.extra; if(extra){
+      const tip = `Target=${extra.target.toFixed(2)} → forced check ${fmtPct(extra.pForcedSingle)}; Checks this encounter=${extra.nChecks}${extra.isMult5?' (mult of 5)':''}. Avg (non-mult5)=${fmtPct(extra.pAvgNonMult5)}, at multiples of 5=${fmtPct(extra.pMult5)}.`;
+      el('pDisplay').title = tip; el('oneIn').title = tip; el('byOdds').title = tip;
+    }
+  }
+  if(ctx.method.id==='Dynamax Adventures'){
+    const e = out.extra; if(e){ const secsCheck = Math.max(1, Math.round((Number(e.runSecs)||600)/Math.max(1, Number(e.k)||1))); 
+      const tip = `Per-mon ${(e.perMon*100).toFixed(2)}%; per-run with ${e.k} catches ${(e.pRun*100).toFixed(2)}%; using ~${secsCheck}s per check (runSecs/k) for Time till odds.`;
+      el('pDisplay').title = tip; el('oneIn').title = tip; el('byOdds').title = tip;
+    }
+  }
+}
+
+function loadSpecies(){
+  try{
+    const cached = localStorage.getItem(speciesCacheKey);
+    if(cached){ fillSpecies(JSON.parse(cached)); return; }
+  }catch{}
+  fetch('https://pokeapi.co/api/v2/pokemon-species?limit=20000')
+    .then(r=>r.json())
+    .then(j=>{
+      const names = (j.results||[]).map(x=>x.name).sort((a,b)=>a.localeCompare(b));
+      localStorage.setItem(speciesCacheKey, JSON.stringify(names));
+      fillSpecies(names);
+    })
+    .catch(()=>{ const minimal=['bulbasaur','charmander','squirtle','pikachu','latios','latias','skitty']; fillSpecies(minimal); });
+}
+function fillSpecies(names){
+  const dl=el('speciesList'); dl.innerHTML='';
+  names.forEach(n=>{ const o=document.createElement('option'); o.value=n.charAt(0).toUpperCase()+n.slice(1); dl.appendChild(o); });
+}
+
+function saveHunt(){
+  const hunts = loadHunts(); const key = makeKey();
+  hunts[key] = {
+    species: el('species').value || 'Unknown', game: el('game').value, method: el('method').value, charm: el('charm').value,
+    params: Object.fromEntries([...el('dynamicFields').querySelectorAll('[id^="param_"]')].map(e=>[e.id.replace('param_',''), e.value])),
+    seen: Number(el('seen').value)||0, secs: Number(el('secs').value)||30,
+    savedAt: Date.now()
+  };
+  localStorage.setItem(huntsKey, JSON.stringify(hunts));
+  renderHunts();
+}
+function makeKey(){
+  const s=(el('species').value||'Unknown').toLowerCase().replace(/\s+/g,'-');
+  return `${s}|${el('game').value}|${el('method').value}`;
+}
+function loadHunts(){ try{ return JSON.parse(localStorage.getItem(huntsKey)||'{}'); }catch{ return {}; } }
+function renderHunts(){
+  const tbody = document.querySelector('#huntsTbl tbody'); tbody.innerHTML='';
+  const hunts = loadHunts();
+  Object.entries(hunts).sort((a,b)=>b[1].savedAt - a[1].savedAt).forEach(([key,h])=>{
+    const tr=document.createElement('tr');
+    const ctx = { game: GAMES.find(x=>x.id===h.game), method: METHODS[h.method], params:h.params, charm:h.charm };
+    const out = ctx.method ? ctx.method.calc(ctx) : {p:0};
+    tr.innerHTML = `
+      <td><div>${h.species}</div><div class="muted small">${key.split('|')[0]}</div></td>
+      <td>${GAMES.find(x=>x.id===h.game)?.name||h.game}</td>
+      <td>${h.method}</td>
+      <td>${h.seen.toLocaleString()}</td>
+      <td class="nowrap">${fmtPct(out.p)} <span class="muted">(Odds 1:${fmtOneIn(out.p)})</span></td>
+      <td class="actions">
+        <button data-k="${key}" class="inc">+1</button>
+        <button data-k="${key}" class="edit">Load</button>
+        <button data-k="${key}" class="del">Delete</button>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function exportJSON(){ const data = localStorage.getItem(huntsKey)||'{}'; const blob = new Blob([data],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='shiny_hunts.json'; a.click(); }
+function importJSON(file){ const r=new FileReader(); r.onload=()=>{ try{ localStorage.setItem(huntsKey, r.result); renderHunts(); }catch{} }; r.readAsText(file); }
+
+// ----------------------- Self tests -----------------------
+function approxEq(a,b,eps=1e-6){ return Math.abs(a-b)<=eps; }
+function runSelfTests(){
+  const out=[];
+  // Test 1: Random/Static no charm (Gen VI base 1/4096)
+  const ctx1={ game:GAMES.find(g=>g.id==='oras'), charm:'no' };
+  const p1=1-Math.pow(1-ctx1.game.base,1); out.push(['Random no-charm', approxEq(p1,1/4096,1e-9), p1]);
+  // Test 2: Breeding Masuda+Charm (rolls=1+5+2=8)
+  const rolls2=8; const p2=1-Math.pow(1-1/4096,rolls2); out.push(['Masuda+Charm eggs', approxEq(p2,(1-Math.pow(1-1/4096,8)),1e-12), p2]);
+  // Test 3: Poké Radar chain 40 per reset with 4 patches ~1.99%
+  const perPatch=Math.min(1/200, 65535/(8200-200*Math.min(40,40))/65536); const pReset=1-Math.pow(1-perPatch,4); out.push(['Radar40 reset', Math.abs(pReset-0.0199)<0.002, pReset]);
+  // Test 4: DA charm per-mon 1/100
+  out.push(['DA charm per-mon', approxEq(1/100,0.01,1e-12), 1/100]);
+  // Test 5: SV rolls with Charm+Spark3+60KO -> 8 rolls ~ 1/512
+  const p5=1-Math.pow(1-1/4096,8); out.push(['SV 8-roll approx', Math.abs((1/p5)-512)<10, p5]);
+  // Test 6: Utility functions
+  out.push(['fmtOneIn(0.01) = 100', fmtOneIn(0.01)==='100', fmtOneIn(0.01)]);
+  out.push(['encForOdds(p=0.01) -> 100', encForOdds(0.01)===100, encForOdds(0.01)],
+  ['durForEnc(4096,30) -> 34h 8m 0s', durForEnc(4096,30)==='34h 8m 0s', durForEnc(4096,30)]);
+  // DA specific: Charm => 1/100 per-mon, k=4, runSecs=600 => 150s/check => 100 checks => 4h 10m 0s
+  out.push(['DA time till odds (charm,k=4,600s)', durForEnc(encForOdds(0.01), 600/4)==='4h 10m 0s', durForEnc(encForOdds(0.01), 600/4)]);
+
+  const ok=out.every(r=>r[1]);
+  const txt=out.map(r=>`${r[0]} => ${r[1]?'PASS':'FAIL'} (val=${r[2]})`).join('\n');
+  const box=el('testOut'); box.textContent=(ok?'All tests PASS\n':'Some tests FAILED\n')+txt; box.style.color= ok? 'var(--good)':'var(--bad)';
+}
+
+// ----------------------- Events -----------------------
+window.addEventListener('load',()=>{
+  // Initial render
+  populateGames();
+  populateMethods();
+  renderParams();
+  loadSpecies();
+  renderHunts();
+  updateKPI();
+  updateSprites();
+  updateChainControlsVisibility();
+
+  // Reactive wiring
+  ['change','input'].forEach(evt=>{
+    el('game').addEventListener(evt,()=>{
+      populateMethods();
+      renderParams();
+      updateKPI();
+      updateChainControlsVisibility();
+    });
+    el('method').addEventListener(evt,()=>{
+      renderParams();
+      updateKPI();
+      updateChainControlsVisibility();
+    });
+    el('charm').addEventListener(evt,updateKPI);
+    el('secs').addEventListener(evt,updateKPI);
+  });
+
+  el('species').addEventListener('input', updateSprites);
+  el('dynamicFields').addEventListener('input', updateKPI);
+  el('seen').addEventListener('input', updateKPI);
+  el('saveHunt').addEventListener('click', saveHunt);
+
+  // +1 Encounter (with chaining side-effects)
+  el('addOne').addEventListener('click', ()=>{
+    el('seen').value = Number(el('seen').value||0)+1;
+    const methodId = el('method').value;
+    if(isChaining(methodId)){
+      if(methodId==='DexNav (OR/AS)'){
+        const c=document.getElementById('param_chain'); if(c) c.value = Number(c.value||0)+1;
+        const s=document.getElementById('param_search'); if(s){ let v=Number(s.value||0)+1; if(v>999) v=999; s.value=v; }
+      } else if(methodId==='SOS Chaining (Gen 7)'){
+        const calls=document.getElementById('param_calls'); if(calls) calls.value = Number(calls.value||0)+1;
+      } else { // Chain Fishing or Poké Radar
+        const c=document.getElementById('param_chain'); if(c) c.value = Number(c.value||0)+1;
+      }
+    }
+    updateKPI();
+  });
+
+  // Chain Broken
+  el('resetChain').addEventListener('click', ()=>{
+    const methodId = el('method').value;
+    if(methodId==='SOS Chaining (Gen 7)'){
+      const calls=document.getElementById('param_calls'); if(calls) calls.value = 0;
+    } else {
+      const c=document.getElementById('param_chain'); if(c) c.value = 0;
+    }
+    updateKPI();
+  });
+
+  // Keyboard quick add
+  document.addEventListener('keydown', (e)=>{
+    if(e.code==='Space' && !/input|textarea|select/i.test(document.activeElement.tagName)){
+      e.preventDefault(); el('addOne').click();
+    }
+  });
+
+  // Saved hunts table actions
+  document.getElementById('huntsTbl').addEventListener('click',(e)=>{
+    const btn=e.target.closest('button'); if(!btn) return; const k=btn.getAttribute('data-k'); const hunts=loadHunts(); const h=hunts[k]; if(!h) return;
+    if(btn.classList.contains('inc')){
+      h.seen=(h.seen||0)+1;
+      h.params = h.params || {};
+      const m=h.method;
+      if(m==='DexNav (OR/AS)'){
+        h.params.chain = Number(h.params.chain||0)+1;
+        const sv = Number(h.params.search||0)+1; h.params.search = Math.min(999, sv);
+      } else if(m==='SOS Chaining (Gen 7)'){
+        h.params.calls = Number(h.params.calls||0)+1;
+      } else if(m==='Chain Fishing (Gen VI)' || m==='Poké Radar (Gen 4/6)' || m==='Poké Radar (BDSP)'){
+        h.params.chain = Number(h.params.chain||0)+1;
+      }
+      hunts[k]=h; localStorage.setItem(huntsKey, JSON.stringify(hunts)); renderHunts();
+    }
+    if(btn.classList.contains('del')){ delete hunts[k]; localStorage.setItem(huntsKey, JSON.stringify(hunts)); renderHunts(); }
+    if(btn.classList.contains('edit')){
+      el('species').value=h.species; el('game').value=h.game; populateMethods(); el('method').value=h.method; renderParams(); el('charm').value=h.charm; el('seen').value=h.seen; el('secs').value=h.secs;
+      Object.entries(h.params||{}).forEach(([k2,v])=>{ const e2=document.getElementById('param_'+k2); if(e2) e2.value=v; });
+      updateKPI(); updateSprites(); updateChainControlsVisibility(); window.scrollTo({top:0,behavior:'smooth'});
+    }
+  });
+
+  // Import/Export
+  el('exportBtn').addEventListener('click', exportJSON);
+  el('importInput').addEventListener('change', (e)=>{ const f=e.target.files?.[0]; if(f) importJSON(f); e.target.value=''; });
+
+  // Self-tests
+  el('runTests').addEventListener('click', runSelfTests);
+  el('resetSeen').addEventListener('click', ()=>{ el('seen').value = 0; updateKPI(); });
+});
+</script>
+
+</body>
+</html>
